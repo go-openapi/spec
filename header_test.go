@@ -6,20 +6,11 @@ package spec
 import (
 	"testing"
 
-	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/testify/v2/assert"
 	"github.com/go-openapi/testify/v2/require"
 )
 
 const epsilon = 1e-9
-
-func float64Ptr(f float64) *float64 {
-	return &f
-}
-
-func int64Ptr(f int64) *int64 {
-	return &f
-}
 
 var header = Header{ //nolint:gochecknoglobals // test fixture
 	VendorExtensible: VendorExtensible{Extensions: map[string]any{
@@ -35,17 +26,17 @@ var header = Header{ //nolint:gochecknoglobals // test fixture
 		Default: "8",
 	},
 	CommonValidations: CommonValidations{
-		Maximum:          float64Ptr(100),
+		Maximum:          new(float64(100)),
 		ExclusiveMaximum: true,
 		ExclusiveMinimum: true,
-		Minimum:          float64Ptr(5),
-		MaxLength:        int64Ptr(100),
-		MinLength:        int64Ptr(5),
+		Minimum:          new(float64(5)),
+		MaxLength:        new(int64(100)),
+		MinLength:        new(int64(5)),
 		Pattern:          "\\w{1,5}\\w+",
-		MaxItems:         int64Ptr(100),
-		MinItems:         int64Ptr(5),
+		MaxItems:         new(int64(100)),
+		MinItems:         new(int64(5)),
 		UniqueItems:      true,
-		MultipleOf:       float64Ptr(5),
+		MultipleOf:       new(float64(5)),
 		Enum:             []any{"hello", "world"},
 	},
 }
@@ -158,8 +149,8 @@ func TestWithHeader(t *testing.T) {
 }
 
 func TestHeaderWithValidation(t *testing.T) {
-	h := new(Header).WithValidations(CommonValidations{MaxLength: conv.Pointer(int64(15))})
-	assert.Equal(t, conv.Pointer(int64(15)), h.MaxLength)
+	h := new(Header).WithValidations(CommonValidations{MaxLength: new(int64(15))})
+	assert.Equal(t, new(int64(15)), h.MaxLength)
 }
 
 func TestHeaderNumericAndArrayBuilder(t *testing.T) {
@@ -171,13 +162,13 @@ func TestHeaderNumericAndArrayBuilder(t *testing.T) {
 		WithMinItems(5).
 		UniqueValues()
 
-	assert.Equal(t, float64Ptr(5), h.MultipleOf)
-	assert.Equal(t, float64Ptr(100), h.Maximum)
+	assert.Equal(t, new(float64(5)), h.MultipleOf)
+	assert.Equal(t, new(float64(100)), h.Maximum)
 	assert.TrueT(t, h.ExclusiveMaximum)
-	assert.Equal(t, float64Ptr(5), h.Minimum)
+	assert.Equal(t, new(float64(5)), h.Minimum)
 	assert.TrueT(t, h.ExclusiveMinimum)
-	assert.Equal(t, int64Ptr(100), h.MaxItems)
-	assert.Equal(t, int64Ptr(5), h.MinItems)
+	assert.Equal(t, new(int64(100)), h.MaxItems)
+	assert.Equal(t, new(int64(5)), h.MinItems)
 	assert.TrueT(t, h.UniqueItems)
 
 	h = h.AllowDuplicates().WithMaximum(100, false).WithMinimum(5, false)
