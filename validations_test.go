@@ -6,32 +6,31 @@ package spec
 import (
 	"testing"
 
-	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/testify/v2/require"
 )
 
 func mkVal() SchemaValidations {
 	return SchemaValidations{
 		CommonValidations: CommonValidations{
-			Maximum:          conv.Pointer(2.5),
+			Maximum:          new(2.5),
 			ExclusiveMaximum: true,
-			Minimum:          conv.Pointer(3.4),
+			Minimum:          new(3.4),
 			ExclusiveMinimum: true,
-			MaxLength:        conv.Pointer(int64(15)),
-			MinLength:        conv.Pointer(int64(16)),
+			MaxLength:        new(int64(15)),
+			MinLength:        new(int64(16)),
 			Pattern:          "abc",
-			MaxItems:         conv.Pointer(int64(17)),
-			MinItems:         conv.Pointer(int64(18)),
+			MaxItems:         new(int64(17)),
+			MinItems:         new(int64(18)),
 			UniqueItems:      true,
-			MultipleOf:       conv.Pointer(4.4),
+			MultipleOf:       new(4.4),
 			Enum:             []any{"a", 12.5},
 		},
 		PatternProperties: SchemaProperties{
 			"x": *BooleanProperty(),
 			"y": *BooleanProperty(),
 		},
-		MinProperties: conv.Pointer(int64(19)),
-		MaxProperties: conv.Pointer(int64(20)),
+		MinProperties: new(int64(19)),
+		MaxProperties: new(int64(20)),
 	}
 }
 

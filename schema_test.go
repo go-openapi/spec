@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/testify/v2/assert"
 	"github.com/go-openapi/testify/v2/require"
 )
@@ -21,20 +20,20 @@ var schema = Schema{ //nolint:gochecknoglobals // test fixture
 		Description:      "the description of this schema",
 		Title:            "the title",
 		Default:          "blah",
-		Maximum:          float64Ptr(100),
+		Maximum:          new(float64(100)),
 		ExclusiveMaximum: true,
 		ExclusiveMinimum: true,
-		Minimum:          float64Ptr(5),
-		MaxLength:        int64Ptr(100),
-		MinLength:        int64Ptr(5),
+		Minimum:          new(float64(5)),
+		MaxLength:        new(int64(100)),
+		MinLength:        new(int64(5)),
 		Pattern:          "\\w{1,5}\\w+",
-		MaxItems:         int64Ptr(100),
-		MinItems:         int64Ptr(5),
+		MaxItems:         new(int64(100)),
+		MinItems:         new(int64(5)),
 		UniqueItems:      true,
-		MultipleOf:       float64Ptr(5),
+		MultipleOf:       new(float64(5)),
 		Enum:             []any{"hello", "world"},
-		MaxProperties:    int64Ptr(5),
-		MinProperties:    int64Ptr(1),
+		MaxProperties:    new(int64(5)),
+		MinProperties:    new(int64(1)),
 		Required:         []string{"id", "name"},
 		Items:            &SchemaOrArray{Schema: &Schema{SchemaProps: SchemaProps{Type: []string{"string"}}}},
 		AllOf:            []Schema{{SchemaProps: SchemaProps{Type: []string{"string"}}}},
@@ -202,8 +201,8 @@ func BenchmarkSchemaUnmarshal(b *testing.B) {
 }
 
 func TestSchemaWithValidation(t *testing.T) {
-	s := new(Schema).WithValidations(SchemaValidations{CommonValidations: CommonValidations{MaxLength: conv.Pointer(int64(15))}})
-	assert.Equal(t, conv.Pointer(int64(15)), s.MaxLength)
+	s := new(Schema).WithValidations(SchemaValidations{CommonValidations: CommonValidations{MaxLength: new(int64(15))}})
+	assert.Equal(t, new(int64(15)), s.MaxLength)
 
 	val := mkVal()
 	s = new(Schema).WithValidations(val)
@@ -314,8 +313,8 @@ func TestSchemaBuilder(t *testing.T) {
 		require.Len(t, other.Properties, 1)
 
 		s = s.WithMaxProperties(10).WithMinProperties(1)
-		assert.Equal(t, int64Ptr(10), s.MaxProperties)
-		assert.Equal(t, int64Ptr(1), s.MinProperties)
+		assert.Equal(t, new(int64(10)), s.MaxProperties)
+		assert.Equal(t, new(int64(1)), s.MinProperties)
 	})
 
 	t.Run("required", func(t *testing.T) {
@@ -366,17 +365,17 @@ func TestSchemaBuilder(t *testing.T) {
 			UniqueValues()
 
 		assert.Equal(t, "a default", s.Default)
-		assert.Equal(t, int64Ptr(100), s.MaxLength)
-		assert.Equal(t, int64Ptr(5), s.MinLength)
+		assert.Equal(t, new(int64(100)), s.MaxLength)
+		assert.Equal(t, new(int64(5)), s.MinLength)
 		assert.EqualT(t, `\w+`, s.Pattern)
-		assert.Equal(t, float64Ptr(5), s.MultipleOf)
-		assert.Equal(t, float64Ptr(100), s.Maximum)
+		assert.Equal(t, new(float64(5)), s.MultipleOf)
+		assert.Equal(t, new(float64(100)), s.Maximum)
 		assert.TrueT(t, s.ExclusiveMaximum)
-		assert.Equal(t, float64Ptr(5), s.Minimum)
+		assert.Equal(t, new(float64(5)), s.Minimum)
 		assert.TrueT(t, s.ExclusiveMinimum)
 		assert.Equal(t, []any{"hello", "world"}, s.Enum)
-		assert.Equal(t, int64Ptr(100), s.MaxItems)
-		assert.Equal(t, int64Ptr(5), s.MinItems)
+		assert.Equal(t, new(int64(100)), s.MaxItems)
+		assert.Equal(t, new(int64(5)), s.MinItems)
 		assert.TrueT(t, s.UniqueItems)
 
 		s = s.AllowDuplicates().WithMaximum(100, false).WithMinimum(5, false)

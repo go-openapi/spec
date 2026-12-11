@@ -6,7 +6,6 @@ package spec
 import (
 	"testing"
 
-	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/testify/v2/assert"
 	"github.com/go-openapi/testify/v2/require"
 )
@@ -14,17 +13,17 @@ import (
 var testItems = Items{ //nolint:gochecknoglobals // test fixture
 	Refable: Refable{Ref: MustCreateRef("Dog")},
 	CommonValidations: CommonValidations{
-		Maximum:          float64Ptr(100),
+		Maximum:          new(float64(100)),
 		ExclusiveMaximum: true,
 		ExclusiveMinimum: true,
-		Minimum:          float64Ptr(5),
-		MaxLength:        int64Ptr(100),
-		MinLength:        int64Ptr(5),
+		Minimum:          new(float64(5)),
+		MaxLength:        new(int64(100)),
+		MinLength:        new(int64(5)),
 		Pattern:          "\\w{1,5}\\w+",
-		MaxItems:         int64Ptr(100),
-		MinItems:         int64Ptr(5),
+		MaxItems:         new(int64(100)),
+		MinItems:         new(int64(5)),
 		UniqueItems:      true,
-		MultipleOf:       float64Ptr(5),
+		MultipleOf:       new(float64(5)),
 		Enum:             []any{"hello", "world"},
 	},
 	SimpleSchema: SimpleSchema{
@@ -126,8 +125,8 @@ func TestItemsBuilder(t *testing.T) {
 			},
 			CommonValidations: CommonValidations{
 				Enum:        []any{[]string{"abc", "efg"}, []string{"hij"}},
-				MinItems:    conv.Pointer(int64(1)),
-				MaxItems:    conv.Pointer(int64(4)),
+				MinItems:    new(int64(1)),
+				MaxItems:    new(int64(4)),
 				UniqueItems: true,
 			},
 		},
@@ -179,8 +178,8 @@ func TestJSONLookupItems(t *testing.T) {
 }
 
 func TestItemsWithValidation(t *testing.T) {
-	i := new(Items).WithValidations(CommonValidations{MaxLength: conv.Pointer(int64(15))})
-	assert.Equal(t, conv.Pointer(int64(15)), i.MaxLength)
+	i := new(Items).WithValidations(CommonValidations{MaxLength: new(int64(15))})
+	assert.Equal(t, new(int64(15)), i.MaxLength)
 }
 
 func TestItemsStringAndNumericBuilder(t *testing.T) {
@@ -206,13 +205,13 @@ func TestItemsStringAndNumericBuilder(t *testing.T) {
 			WithMaximum(100, true).
 			WithMinimum(5, true)
 
-		assert.Equal(t, conv.Pointer(int64(100)), i.MaxLength)
-		assert.Equal(t, conv.Pointer(int64(5)), i.MinLength)
+		assert.Equal(t, new(int64(100)), i.MaxLength)
+		assert.Equal(t, new(int64(5)), i.MinLength)
 		assert.EqualT(t, `\w+`, i.Pattern)
-		assert.Equal(t, conv.Pointer(float64(5)), i.MultipleOf)
-		assert.Equal(t, conv.Pointer(float64(100)), i.Maximum)
+		assert.Equal(t, new(float64(5)), i.MultipleOf)
+		assert.Equal(t, new(float64(100)), i.Maximum)
 		assert.TrueT(t, i.ExclusiveMaximum)
-		assert.Equal(t, conv.Pointer(float64(5)), i.Minimum)
+		assert.Equal(t, new(float64(5)), i.Minimum)
 		assert.TrueT(t, i.ExclusiveMinimum)
 
 		i = i.WithMaximum(100, false).WithMinimum(5, false)

@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/go-openapi/swag/conv"
 	"github.com/go-openapi/testify/v2/assert"
 	"github.com/go-openapi/testify/v2/require"
 )
@@ -18,17 +17,17 @@ var parameter = Parameter{ //nolint:gochecknoglobals // test fixture
 	}},
 	Refable: Refable{Ref: MustCreateRef("Dog")},
 	CommonValidations: CommonValidations{
-		Maximum:          float64Ptr(100),
+		Maximum:          new(float64(100)),
 		ExclusiveMaximum: true,
 		ExclusiveMinimum: true,
-		Minimum:          float64Ptr(5),
-		MaxLength:        int64Ptr(100),
-		MinLength:        int64Ptr(5),
+		Minimum:          new(float64(5)),
+		MaxLength:        new(int64(100)),
+		MinLength:        new(int64(5)),
 		Pattern:          "\\w{1,5}\\w+",
-		MaxItems:         int64Ptr(100),
-		MinItems:         int64Ptr(5),
+		MaxItems:         new(int64(100)),
+		MinItems:         new(int64(5)),
 		UniqueItems:      true,
-		MultipleOf:       float64Ptr(5),
+		MultipleOf:       new(float64(5)),
 		Enum:             []any{"hello", "world"},
 	},
 	SimpleSchema: SimpleSchema{
@@ -149,8 +148,8 @@ func TestParameterGobEncoding(t *testing.T) {
 }
 
 func TestParametersWithValidation(t *testing.T) {
-	p := new(Parameter).WithValidations(CommonValidations{MaxLength: conv.Pointer(int64(15))})
-	assert.Equal(t, conv.Pointer(int64(15)), p.MaxLength)
+	p := new(Parameter).WithValidations(CommonValidations{MaxLength: new(int64(15))})
+	assert.Equal(t, new(int64(15)), p.MaxLength)
 }
 
 func TestParameterConstructors(t *testing.T) {
@@ -235,17 +234,17 @@ func TestParameterBuilder(t *testing.T) {
 			WithMinItems(5).
 			UniqueValues()
 
-		assert.Equal(t, int64Ptr(100), p.MaxLength)
-		assert.Equal(t, int64Ptr(5), p.MinLength)
+		assert.Equal(t, new(int64(100)), p.MaxLength)
+		assert.Equal(t, new(int64(5)), p.MinLength)
 		assert.EqualT(t, `\w+`, p.Pattern)
-		assert.Equal(t, float64Ptr(5), p.MultipleOf)
-		assert.Equal(t, float64Ptr(100), p.Maximum)
+		assert.Equal(t, new(float64(5)), p.MultipleOf)
+		assert.Equal(t, new(float64(100)), p.Maximum)
 		assert.TrueT(t, p.ExclusiveMaximum)
-		assert.Equal(t, float64Ptr(5), p.Minimum)
+		assert.Equal(t, new(float64(5)), p.Minimum)
 		assert.TrueT(t, p.ExclusiveMinimum)
 		assert.Equal(t, []any{"hello", "world"}, p.Enum)
-		assert.Equal(t, int64Ptr(100), p.MaxItems)
-		assert.Equal(t, int64Ptr(5), p.MinItems)
+		assert.Equal(t, new(int64(100)), p.MaxItems)
+		assert.Equal(t, new(int64(5)), p.MinItems)
 		assert.TrueT(t, p.UniqueItems)
 
 		p = p.AllowDuplicates().WithMaximum(100, false).WithMinimum(5, false)
