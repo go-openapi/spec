@@ -831,6 +831,7 @@ func TestExpand_RelativeBaseURI(t *testing.T) {
 	assert.Equal(t, errorModel, *pi.Delete.Responses.Default.Schema)
 }
 
+//nolint:errchkjson // the test server doesn't need to assert what it serves.
 func resolutionContextServer() *httptest.Server {
 	var servedAt string
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
