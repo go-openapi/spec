@@ -6,7 +6,7 @@ package spec
 import (
 	"testing"
 
-	_ "github.com/go-openapi/testify/enable/yaml/v2"
+	_ "github.com/go-openapi/testify/enable/go-yaml/v2" // enable YAML assertions in testify
 	"github.com/go-openapi/testify/v2/assert"
 )
 
