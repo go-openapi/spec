@@ -1,8 +1,8 @@
 module github.com/go-openapi/spec
 
 require (
-	github.com/go-openapi/jsonpointer v1.0.4
-	github.com/go-openapi/jsonreference v1.0.4
+	github.com/go-openapi/jsonpointer v1.0.5
+	github.com/go-openapi/jsonreference v1.0.5
 	github.com/go-openapi/swag/jsonutils v0.31.0
 	github.com/go-openapi/swag/loading v0.31.0
 	github.com/go-openapi/swag/stringutils v0.31.0
