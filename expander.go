@@ -205,8 +205,11 @@ func ExpandSchema(schema *Schema, root any, cache ResolutionCache) error {
 // "Security" section). opts.ContinueOnError, opts.AbsoluteCircularRef and opts.MaxExpansionNodes
 // are honored as well.
 //
-// The base path is always derived from root (as with [ExpandSchema]), so opts.RelativeBase and
-// opts.SkipSchemas are ignored. Passing nil opts is equivalent to [ExpandSchema].
+// Set opts.RelativeBase to the location of root, a file or a URL, to resolve relative refs from there.
+// The document at this location is not loaded: refs to it resolve against the in-memory root.
+// If left empty, relative refs are resolved from the current working directory, as with [ExpandSchema].
+//
+// opts.SkipSchemas is ignored. Passing nil opts is equivalent to [ExpandSchema].
 //
 // Setting the cache is optional and this parameter may safely be left to nil.
 func ExpandSchemaWithOptions(schema *Schema, root any, cache ResolutionCache, opts *ExpandOptions) error {
@@ -220,7 +223,12 @@ func ExpandSchemaWithOptions(schema *Schema, root any, cache ResolutionCache, op
 		effective = *opts // preserve caller options (loader, ContinueOnError, budget, ...)
 	}
 	// when a root is specified, cache the root as an in-memory document for $ref retrieval
-	effective.RelativeBase = baseForRoot(root, cache)
+	if effective.RelativeBase == "" {
+		effective.RelativeBase = baseForRoot(root, cache)
+	} else {
+		effective.RelativeBase = normalizeBase(effective.RelativeBase)
+		cache.Set(effective.RelativeBase, root)
+	}
 	effective.SkipSchemas = false
 
 	return ExpandSchemaWithBasePath(schema, cache, &effective)
