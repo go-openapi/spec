@@ -181,6 +181,20 @@ func baseForRoot(root any, cache ResolutionCache) string {
 	return normalizedBase
 }
 
+// baseForRootAt loads in the cache the root document at its location, and returns the normalized location.
+//
+// An empty location defaults to the fake entry produced by [baseForRoot].
+func baseForRootAt(location string, root any, cache ResolutionCache) string {
+	if location == "" {
+		return baseForRoot(root, cache)
+	}
+
+	normalizedBase := normalizeBase(location)
+	cache.Set(normalizedBase, root)
+
+	return normalizedBase
+}
+
 // ExpandSchema expands the refs in the schema object with reference to the root object.
 //
 // go-openapi/validate uses this function.
@@ -205,8 +219,11 @@ func ExpandSchema(schema *Schema, root any, cache ResolutionCache) error {
 // "Security" section). opts.ContinueOnError, opts.AbsoluteCircularRef and opts.MaxExpansionNodes
 // are honored as well.
 //
-// The base path is always derived from root (as with [ExpandSchema]), so opts.RelativeBase and
-// opts.SkipSchemas are ignored. Passing nil opts is equivalent to [ExpandSchema].
+// Set opts.RelativeBase to the location of root, a file or a URL, to resolve relative refs from there.
+// The document at this location is not loaded: refs to it resolve against the in-memory root.
+// If left empty, relative refs are resolved from the current working directory, as with [ExpandSchema].
+//
+// opts.SkipSchemas is ignored. Passing nil opts is equivalent to [ExpandSchema].
 //
 // Setting the cache is optional and this parameter may safely be left to nil.
 func ExpandSchemaWithOptions(schema *Schema, root any, cache ResolutionCache, opts *ExpandOptions) error {
@@ -220,7 +237,7 @@ func ExpandSchemaWithOptions(schema *Schema, root any, cache ResolutionCache, op
 		effective = *opts // preserve caller options (loader, ContinueOnError, budget, ...)
 	}
 	// when a root is specified, cache the root as an in-memory document for $ref retrieval
-	effective.RelativeBase = baseForRoot(root, cache)
+	effective.RelativeBase = baseForRootAt(effective.RelativeBase, root, cache)
 	effective.SkipSchemas = false
 
 	return ExpandSchemaWithBasePath(schema, cache, &effective)
@@ -657,8 +674,10 @@ func ExpandResponse(response *Response, basePath string) error {
 // ExpandResponseWithOptions expands a response, honoring the provided expand options.
 //
 // It is the option-aware form of [ExpandResponse] and [ExpandResponseWithRoot]. When root is
-// non-nil, refs resolve against the in-memory root document; otherwise they resolve relative to
-// opts.RelativeBase.
+// non-nil, refs to the root document resolve against the in-memory root.
+//
+// Relative refs resolve from opts.RelativeBase, the location of the root document.
+// If left empty, they are resolved from the current working directory.
 //
 // Set opts.PathLoaderWithOptions (or opts.PathLoader) to inject a confined document loader when
 // the response's $ref may derive from an untrusted source — see the package "Security" section.
@@ -686,8 +705,10 @@ func ExpandParameter(parameter *Parameter, basePath string) error {
 // ExpandParameterWithOptions expands a parameter, honoring the provided expand options.
 //
 // It is the option-aware form of [ExpandParameter] and [ExpandParameterWithRoot]. When root is
-// non-nil, refs resolve against the in-memory root document; otherwise they resolve relative to
-// opts.RelativeBase.
+// non-nil, refs to the root document resolve against the in-memory root.
+//
+// Relative refs resolve from opts.RelativeBase, the location of the root document.
+// If left empty, they are resolved from the current working directory.
 //
 // Set opts.PathLoaderWithOptions (or opts.PathLoader) to inject a confined document loader when
 // the parameter's $ref may derive from an untrusted source — see the package "Security" section.
@@ -698,14 +719,13 @@ func ExpandParameterWithOptions(parameter *Parameter, root any, cache Resolution
 }
 
 // expandRefableWithOptions is the shared implementation for the option-aware parameter/response
-// expanders. When root is non-nil, refs resolve against the in-memory root (base derived from
-// root); otherwise they resolve relative to opts.RelativeBase. opts carries the loader and other
-// expand options.
+// expanders. When root is non-nil, it is the document located at opts.RelativeBase, and is not loaded.
+// opts carries the loader and other expand options.
 func expandRefableWithOptions(input any, root any, cache ResolutionCache, opts *ExpandOptions) error {
 	cache = cacheOrDefault(cache)
 	effective := optionsOrDefault(opts) // clones and normalizes RelativeBase; preserves the loader
 	if root != nil {
-		effective.RelativeBase = baseForRoot(root, cache)
+		effective.RelativeBase = baseForRootAt(effective.RelativeBase, root, cache)
 	}
 	resolver := defaultSchemaLoader(root, effective, cache, nil)
 

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -57,6 +58,69 @@ func TestExpandSchemaWithOptions(t *testing.T) {
 	})
 }
 
+func TestExpandSchemaWithOptions_RelativeBase(t *testing.T) {
+	// The root document is in memory. The other document sits next to its location,
+	// and has a $ref to itself and a $ref back to the root.
+	const models = `{"definitions": {
+		"Name": {"type": "string"},
+		"Pet": {"type": "object", "properties": {
+			"name": {"$ref": "#/definitions/Name"},
+			"flag": {"$ref": "../spec.json#/definitions/Flag"}
+		}},
+		"Node": {"type": "object", "properties": {"next": {"$ref": "#/definitions/Node"}}}
+	}}`
+	root := map[string]any{"definitions": map[string]any{
+		"Flag": map[string]any{"type": "boolean"},
+		"Pet":  map[string]any{"$ref": "models/models.json#/definitions/Pet"},
+	}}
+
+	const expandedPet = `{"type": "object", "properties": {"name": {"type": "string"}, "flag": {"type": "boolean"}}}`
+
+	for _, tc := range []struct {
+		name string
+		base string
+	}{
+		{"file", filepath.Join(t.TempDir(), "spec.json")},
+		{"URL", "https://example.com/api/spec.json"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var loaded []string
+			opts := &ExpandOptions{
+				RelativeBase: tc.base,
+				PathLoader: func(pth string) (json.RawMessage, error) {
+					loaded = append(loaded, pth)
+
+					return json.RawMessage(models), nil
+				},
+			}
+			modelsLocation := normalizeURI("models/models.json", normalizeBase(tc.base))
+
+			for ref, expected := range map[string]string{
+				"#/definitions/Flag":                   `{"type": "boolean"}`,
+				"spec.json#/definitions/Flag":          `{"type": "boolean"}`,
+				"#/definitions/Pet":                    expandedPet,
+				"models/models.json#/definitions/Pet":  expandedPet,
+				"models/models.json#/definitions/Node": `{"type": "object", "properties": {"next": {"$ref": "models/models.json#/definitions/Node"}}}`,
+			} {
+				loaded = nil
+				schema := RefSchema(ref)
+				require.NoError(t, ExpandSchemaWithOptions(schema, root, nil, opts))
+
+				out, err := json.Marshal(schema)
+				require.NoError(t, err)
+				assert.JSONEqT(t, expected, string(out))
+
+				// the root document is never loaded
+				for _, location := range loaded {
+					assert.EqualT(t, modelsLocation, location)
+				}
+			}
+
+			assert.EqualT(t, tc.base, opts.RelativeBase)
+		})
+	}
+}
+
 func TestExpandParameterResponseWithOptions(t *testing.T) {
 	// Parameter and response $ref pointing into an external document are expanded through the
 	// injected option-aware loader — the path go-openapi/validate needs for confined validation.
@@ -92,6 +156,50 @@ func TestExpandParameterResponseWithOptions(t *testing.T) {
 	})
 
 	assert.TrueT(t, loaderCalls >= 2, "expected the injected loader to resolve both external $ref")
+}
+
+func TestExpandParameterResponseWithOptions_RelativeBase(t *testing.T) {
+	// The root document is in memory: loading it fails.
+	const shared = `{
+		"parameters": {"Body": {"name": "body", "in": "body", "schema": {"$ref": "../spec.json#/definitions/Flag"}}},
+		"responses": {"Flag": {"description": "ok", "schema": {"$ref": "../spec.json#/definitions/Flag"}}}
+	}`
+	root := map[string]any{
+		"definitions": map[string]any{"Flag": map[string]any{"type": "boolean"}},
+		"parameters":  map[string]any{"Body": map[string]any{"$ref": "shared/shared.json#/parameters/Body"}},
+		"responses":   map[string]any{"Flag": map[string]any{"$ref": "shared/shared.json#/responses/Flag"}},
+	}
+
+	base := filepath.Join(t.TempDir(), "spec.json")
+	sharedLocation := normalizeURI("shared/shared.json", normalizeBase(base))
+	opts := &ExpandOptions{
+		RelativeBase: base,
+		PathLoader: func(pth string) (json.RawMessage, error) {
+			if pth != sharedLocation {
+				return nil, fmt.Errorf("%w: %s", errUnexpectedLoad, pth)
+			}
+
+			return json.RawMessage(shared), nil
+		},
+	}
+
+	for _, document := range []string{"", "spec.json", "shared/shared.json"} {
+		t.Run("$ref to "+document+"#", func(t *testing.T) {
+			param := new(Parameter)
+			param.Ref = MustCreateRef(document + "#/parameters/Body")
+			require.NoError(t, ExpandParameterWithOptions(param, root, nil, opts))
+			out, err := json.Marshal(param)
+			require.NoError(t, err)
+			assert.JSONEqT(t, `{"name": "body", "in": "body", "schema": {"type": "boolean"}}`, string(out))
+
+			resp := new(Response)
+			resp.Ref = MustCreateRef(document + "#/responses/Flag")
+			require.NoError(t, ExpandResponseWithOptions(resp, root, nil, opts))
+			out, err = json.Marshal(resp)
+			require.NoError(t, err)
+			assert.JSONEqT(t, `{"description": "ok", "schema": {"type": "boolean"}}`, string(out))
+		})
+	}
 }
 
 func TestPathLoaderSelection(t *testing.T) {
